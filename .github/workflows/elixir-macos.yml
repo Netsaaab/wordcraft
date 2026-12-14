@@ -13,6 +13,12 @@ on:
         default: aarch64
         type: choice
         options: [aarch64, x86_64, universal]
+      runner:
+        description: "GitHub Mac runner (macos-15 and macos-14 are Apple silicon; try another when one queues for too long)"
+        required: true
+        default: macos-15
+        type: choice
+        options: [macos-15, macos-14, macos-latest]
 
 permissions:
   contents: read
@@ -23,7 +29,7 @@ concurrency:
 
 jobs:
   macos:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-14' }}
     timeout-minutes: 180
     env:
       CARGO_TERM_COLOR: always
