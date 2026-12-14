@@ -30,16 +30,52 @@ pub(crate) use commands::works_without_document;
 #[cfg(test)]
 pub(crate) use control::bind_agent_roots;
 
-/// WordCraft's own sizes over the size set. The display role is the File pages' titles (Info, Open, Print,
-/// Options…), production's 26 pt semibold over its 15 pt section headings; the suite's display size (38 pt) is a
-/// start screen's brand title, which WordCraft does not show.
+/// WordCraft's own sizes over the size set, retuned to the ElixirOffice / Office density: a 36 pt title
+/// bar, a 32 pt tab row, 12 pt interface text with 13 pt tabs and 11 pt group titles, 4 pt control corners
+/// and an 8 pt ribbon card. The display role is the File pages' titles (Info, Open, Print, Options…), as in
+/// Office's backstage: 28 pt over its 15 pt section headings.
 static APP_SIZES: std::sync::LazyLock<std::sync::Arc<craft::theme::AppSizes>> = std::sync::LazyLock::new(|| {
     use craft::theme::SizeValue;
-    let all = [("typography.display.size", 26.0), ("typography.display.line_height", 32.0)]
-        .into_iter()
-        .map(|(path, value)| (path.to_owned(), SizeValue::Number(value)))
-        .collect();
+    let all = [
+        ("typography.display.size", 28.0),
+        ("typography.display.line_height", 36.0),
+        ("typography.body.size", 12.0),
+        ("typography.body.line_height", 16.0),
+        ("typography.body_strong.size", 12.0),
+        ("typography.body_strong.line_height", 16.0),
+        ("typography.label.size", 12.0),
+        ("typography.label.line_height", 16.0),
+        ("typography.title.size", 13.0),
+        ("typography.title.line_height", 18.0),
+        ("typography.caption.size", 11.0),
+        ("typography.caption.line_height", 16.0),
+        ("size.bar.title", 36.0),
+        ("size.bar.tab", 32.0),
+        ("size.bar.status", 28.0),
+        ("radius.control", 4.0),
+        ("radius.button", 4.0),
+        ("radius.surface", 8.0),
+        ("radius.window", 8.0),
+    ]
+    .into_iter()
+    .map(|(path, value)| (path.to_owned(), SizeValue::Number(value)))
+    .collect();
     std::sync::Arc::new(craft::theme::AppSizes { all, ..Default::default() })
+});
+
+/// The interface colours of ElixirOffice's Office-like light and dark themes (`theme/elixir-office.json`):
+/// neutral #f3f3f3 chrome around a white ribbon card, a #ebebeb canvas, #242424 text and one blue accent; in
+/// dark mode Office's near-black chrome, #292929 ribbon and #1a1a1a canvas.
+static ELIXIR_THEME: std::sync::LazyLock<Option<std::sync::Arc<craft::theme::ThemeDef>>> = std::sync::LazyLock::new(|| {
+    match craft::theme::format::parse(include_bytes!("../theme/elixir-office.json")) {
+        Ok(file) => Some(std::sync::Arc::new(file.theme)),
+        Err(errors) => {
+            for error in &errors.0 {
+                log::error!("elixir-office.json ignored: {error}");
+            }
+            None
+        }
+    }
 });
 
 impl WordApp {
@@ -236,6 +272,9 @@ impl WordApp {
             .set(ComponentSet::Productivity);
         env.motion = self.ui.animations.motion_drawn(self.software_drawing);
         env.sizes = std::sync::Arc::clone(&APP_SIZES);
+        if let Some(theme) = ELIXIR_THEME.as_ref() {
+            env = env.library_theme(std::sync::Arc::clone(theme));
+        }
         env
     }
 

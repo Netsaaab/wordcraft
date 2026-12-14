@@ -1,6 +1,2 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20">
-  <path d="M5 1 L11 1 L15 5 L15 9 L5 9 Z" fill="none" stroke="currentColor" stroke-width="1.25"/>
-  <path d="M11 1 L11 5 L15 5" fill="none" stroke="currentColor" stroke-width="1.25"/>
-  <path d="M5 11 L11 11 L15 15 L15 19 L5 19 Z" fill="none" stroke="currentColor" stroke-width="1.25"/>
-  <path d="M11 11 L11 15 L15 15" fill="none" stroke="currentColor" stroke-width="1.25"/>
-</svg>
+<!-- Fluent UI System Icons: text_direction_vertical_20_regular (MIT, Microsoft) -->
+<svg fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><path d="M5 3.5a.5.5 0 0 1 1 0v11.8l1.15-1.15a.5.5 0 0 1 .7.7l-2 2a.5.5 0 0 1-.35.15.5.5 0 0 1-.35-.15l-2-2a.5.5 0 0 1 .7-.7L5 15.29zm8 9a.5.5 0 0 1 1 0v2.8l1.15-1.15a.5.5 0 0 1 .7.7l-2 2a.5.5 0 0 1-.7 0l-2-2a.5.5 0 0 1 .7-.7L13 15.29zm.5-9.5a.5.5 0 0 0-.47.32l-3 8a.5.5 0 0 0 .94.36l1-2.68h3.06l1 2.68a.5.5 0 0 0 .94-.36l-3-8A.5.5 0 0 0 13.5 3m0 1.92L14.65 8h-2.3z"/></svg>

@@ -34,6 +34,10 @@ pub(crate) fn ui_fonts_with_optional_faces(lang: Lang, faces: &[EmbeddedFace]) -
     };
     #[cfg(not(target_arch = "wasm32"))]
     let fonts = fonts.on_demand(Arc::new(SystemCandidates));
+    // The OS's own interface face, as ElixirOffice and Office use it: San Francisco on macOS, Segoe UI on
+    // Windows, the desktop's face on Linux; the web keeps Inter.
+    #[cfg(not(target_arch = "wasm32"))]
+    let fonts = fonts.interface_font(craft::theme::InterfaceFont::System);
     fonts
 }
 

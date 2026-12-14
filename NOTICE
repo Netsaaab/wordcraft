@@ -219,3 +219,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Elixir look (this fork)
+-----------------------
+The interface icons in crates/ui-egui/icons/ are from Microsoft's Fluent UI System Icons
+(https://github.com/microsoft/fluentui-system-icons), MIT License, Copyright (c) Microsoft
+Corporation; see licenses/fluentui-system-icons-LICENSE. The interface colours and sizes follow
+the published values of ElixirOffice's Office-like theme; no ElixirOffice source is included.

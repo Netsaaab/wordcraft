@@ -26,7 +26,7 @@ pub(super) fn view_key(app: &WordApp, dim_body: bool, hidden: Option<&Pos>) -> u
     // for one drawn under these.
     (crate::screen_text::current().key(), app.session.prefs.text_smoothing).hash(&mut h);
     let v = &app.session.view;
-    (v.marks, app.session.prefs.marks, v.show_markup, v.dark_mode, wordcraft_render::DARK_PAPER, v.hide_ink, v.draw.replay).hash(&mut h);
+    (v.marks, app.session.prefs.marks, v.show_markup, dark_page(app), wordcraft_render::DARK_PAPER, v.hide_ink, v.draw.replay).hash(&mut h);
     (v.read_mode, v.read_page_color, app.session.prefs.paper_color).hash(&mut h);
     app.session.prefs.markup.hash(&mut h);
     dim_body.hash(&mut h);
@@ -179,7 +179,9 @@ pub(crate) fn preview_sel(app: &WordApp) -> Option<&wordcraft_engine::Selection>
 pub(crate) fn dark_page(app: &WordApp) -> bool {
     use wordcraft_engine::cmd::view::ReadPageColor;
     let v = &app.session.view;
-    if v.read_mode { v.read_page_color == ReadPageColor::Inverse } else { v.dark_mode }
+    // As in Word: in the dark interface the page is dark too, and View › Switch Modes turns it white; in the light
+    // interface Switch Modes turns it dark.
+    if v.read_mode { v.read_page_color == ReadPageColor::Inverse } else { v.dark_mode != app.ui_is_dark() }
 }
 
 /// Render options for this view's page rasters: marks, markup, dark page, header/body dimming.

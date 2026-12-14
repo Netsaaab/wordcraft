@@ -1,0 +1,65 @@
+# Builds this fork (the ElixirOffice look) for macOS on GitHub's Mac runners and keeps the .dmg as a
+# downloadable artifact. Ad-hoc signed, not notarized: on the first launch, right-click the app › Open.
+name: Elixir look - macOS app
+
+on:
+  push:
+    branches: [elixir-look]
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: "aarch64 (Apple silicon, M1 and later), x86_64 (Intel) or universal (both, about twice as long)"
+        required: true
+        default: aarch64
+        type: choice
+        options: [aarch64, x86_64, universal]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: elixir-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 180
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+      ARCH: ${{ inputs.arch || 'aarch64' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out craft-fonts
+        uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        with:
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+      - name: Check out craft-i18n (French and other interface translations, spelling)
+        uses: storytold/craft-common-actions/actions/checkout-craft-i18n@main
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: elixir-${{ env.ARCH }}
+      - name: Build the app and its DMG
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "CRAFT_FONTS_DIR=$GITHUB_WORKSPACE/craft-fonts" >> "$GITHUB_ENV"
+          export CRAFT_FONTS_DIR="$GITHUB_WORKSPACE/craft-fonts"
+          export DIST="$RUNNER_TEMP/dist"
+          export WORDCRAFT_VERSION="$(awk '/^\[/{p=($0=="[workspace.package]");next} p&&$1=="version"{gsub(/[" ]/,"",$3);print $3;exit}' Cargo.toml)-elixir.${GITHUB_RUN_NUMBER}"
+          bash packaging/macos/package.sh --arch "$ARCH"
+          ls -la "$DIST"
+      - name: Keep the DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: WordCraft-Elixir-macos-${{ env.ARCH }}
+          path: ${{ runner.temp }}/dist/*.dmg
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

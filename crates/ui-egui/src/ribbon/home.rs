@@ -4,17 +4,16 @@ use craft::theme::variant::Tone;
 use craft::theme::{Emphasis, Variant};
 use craft::ui::buttons::{Arrangement, Button, IconButton, SplitButton, SplitMenu, ToggleButton};
 use craft::ui::contract::{
-    ActivateOn, Bind, BodyCx, CollectionEvent, Entry, Gap, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _,
+    ActivateOn, Bind, BodyCx, CollectionEvent, Entry, Props as _, SelectMode, Show as _, ShowCollection as _,
 };
 use craft::ui::display::Divider;
-use craft::ui::layout_components::Stack;
 use craft::ui::list::{ThumbAspect, ThumbSize};
 use craft::ui::menu::{Menu, MenuItem};
 use craft::ui::primitives::{HAlign, TextRun};
 use craft::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
 use wordcraft_doc::props::Align;
 
-use super::common::{centred_two_rows, icon_only, menu_button, painted_ibeam_over, two_rows};
+use super::common::{centred_two_rows, icon_only, labelled, menu_button, painted_ibeam_over, two_rows};
 use super::underline::underline_menu;
 use egui::vec2;
 use serde_json::Value;
@@ -307,15 +306,22 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         .icon(IconId::new("paste"))
         .arrangement(Arrangement::Stacked)
         .show(ui);
-        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            for (icon, label, id) in [("cut", "Cut", "edit.cut"), ("copy", "Copy", "edit.copy")] {
-                Button::command(CommandRef::new(id))
-                    .icon(crate::icons::spec(icon))
-                    .label(tl!(label).to_string())
-                    .tooltip(tl!(label).to_string())
-                    .show(ui);
-            }
-            format_painter_button(ui, app);
+        // As ElixirOffice lays it out: Cut and Copy side by side, the Format Painter under them, icons alone (the
+        // labels stay the buttons' names and tooltips).
+        icon_only(ui, |ui| {
+            two_rows(ui, |ui, at| {
+                if at == 0 {
+                    for (icon, label, id) in [("cut", "Cut", "edit.cut"), ("copy", "Copy", "edit.copy")] {
+                        Button::command(CommandRef::new(id))
+                            .icon(crate::icons::spec(icon))
+                            .label(tl!(label).to_string())
+                            .tooltip(tl!(label).to_string())
+                            .show(ui);
+                    }
+                } else {
+                    format_painter_button(ui, app);
+                }
+            });
         });
     });
     row.group(ribbon_group("font", "Font", "font", Some("format.fontDialog")), |ui| {
@@ -494,6 +500,36 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                         .selected(marks)
                         .tooltip(tl!("Show/Hide ¶").to_string())
                         .show(ui);
+                    // Paragraph Tools (#5043), as one menu button in the row, as ElixirOffice keeps the Home tab to
+                    // Clipboard, Font, Paragraph, Styles and Editing.
+                    let face = Button::new(tl!("Paragraph Tools").to_string())
+                        .icon(crate::icons::spec("paraSpacing"))
+                        .tooltip(tl!("Paragraph Tools").to_string());
+                    menu_button(ui, face, tl!("Paragraph Tools").to_string(), None, |ui, _| {
+                        let run = |ui: &mut Ui, label: &str, id: &str, params: Value| {
+                            MenuItem::command(CommandRef::with_params(id, params)).label(tl!(label).to_string()).show(ui);
+                        };
+                        run(ui, "Split Lines into Paragraphs", "para.convertBreaks", json!({}));
+                        run(ui, "Add Blank Paragraphs Between", "para.blankBetween", json!({}));
+                        run(ui, "Separate Paragraphs", "para.separateParagraphs", json!({}));
+                        Divider::horizontal().show(ui);
+                        run(ui, "Delete Blank Paragraphs", "para.removeBlank", json!({}));
+                        run(ui, "Remove Leading Spaces", "para.trimLeadingSpaces", json!({}));
+                        run(ui, "Remove Extra Spaces", "para.removeExtraSpaces", json!({}));
+                        Divider::horizontal().show(ui);
+                        run(ui, "Indent Leading Spaces", "para.spacesToIndent", json!({}));
+                        run(ui, "Indents to Leading Spaces", "para.indentToSpaces", json!({}));
+                        run(ui, "Join Lines", "para.removeLineBreaks", json!({}));
+                        Divider::horizontal().show(ui);
+                        // The whole document, not just the selection.
+                        for (l, id) in [
+                            ("Delete Blank Paragraphs in the Whole Document", "para.removeBlank"),
+                            ("Remove Leading Spaces in the Whole Document", "para.trimLeadingSpaces"),
+                            ("Remove Extra Spaces in the Whole Document", "para.removeExtraSpaces"),
+                        ] {
+                            run(ui, l, id, json!({"scope": "all"}));
+                        }
+                    });
                 } else {
                     for (icon, tip, id, on) in [
                         ("alignLeft", "Align Left", "para.alignLeft", align == Align::Left),
@@ -554,44 +590,25 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
         });
     });
-    // Advanced paragraph tools (#5043): conversions and cleanup over the selection, or the
-    // whole document with Ctrl+A first (the commands take `scope: "all"` for that as well).
-    row.group(ribbon_group("paragraphTools", "Paragraph Tools", "pilcrow", None), |ui| {
-        let face = Button::new(tl!("Paragraph\nTools").to_string())
-            .icon(crate::icons::spec("pilcrow"))
-            .tooltip(tl!("Paragraph Tools").to_string())
-            .arrangement(Arrangement::Stacked);
-        menu_button(ui, face, tl!("Paragraph Tools").to_string(), None, |ui, _| {
-            let run = |ui: &mut Ui, label: &str, id: &str, params: Value| {
-                MenuItem::command(CommandRef::with_params(id, params)).label(tl!(label).to_string()).show(ui);
-            };
-            run(ui, "Split Lines into Paragraphs", "para.convertBreaks", json!({}));
-            run(ui, "Add Blank Paragraphs Between", "para.blankBetween", json!({}));
-            run(ui, "Separate Paragraphs", "para.separateParagraphs", json!({}));
-            Divider::horizontal().show(ui);
-            run(ui, "Delete Blank Paragraphs", "para.removeBlank", json!({}));
-            run(ui, "Remove Leading Spaces", "para.trimLeadingSpaces", json!({}));
-            run(ui, "Remove Extra Spaces", "para.removeExtraSpaces", json!({}));
-            Divider::horizontal().show(ui);
-            run(ui, "Indent Leading Spaces", "para.spacesToIndent", json!({}));
-            run(ui, "Indents to Leading Spaces", "para.indentToSpaces", json!({}));
-            run(ui, "Join Lines", "para.removeLineBreaks", json!({}));
-            Divider::horizontal().show(ui);
-            // The whole document, not just the selection.
-            for (l, id) in [
-                ("Delete Blank Paragraphs in the Whole Document", "para.removeBlank"),
-                ("Remove Leading Spaces in the Whole Document", "para.trimLeadingSpaces"),
-                ("Remove Extra Spaces in the Whole Document", "para.removeExtraSpaces"),
-            ] {
-                run(ui, l, id, json!({"scope": "all"}));
-            }
-        });
-    });
     row.group(ribbon_group("styles", "Styles", "styles", Some("styles.pane")), |ui| {
         super::galleries::styles(ui, app, st.get("style").and_then(Value::as_str));
     });
     row.group(ribbon_group("editing", "Editing", "find", None), |ui| {
-        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        // ElixirOffice's two rows: Find and Replace side by side, Select under them, each with its label.
+        labelled(ui, |ui| two_rows(ui, |ui, at| {
+            if at == 1 {
+                let face = Button::new(tl!("Select").to_string()).icon(IconId::new("select")).tooltip(tl!("Select").to_string());
+                menu_button(ui, face, tl!("Select").to_string(), Some("select.all"), |ui, _| {
+                    for (label, id) in [("Select All", "select.all"), ("Select Paragraph", "select.paragraph"), ("Select Sentence", "select.sentence")] {
+                        MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
+                    }
+                });
+                IconButton::command(IconId::new("dictate"), CommandRef::new("tools.dictate"))
+                    .label(tl!("Dictate").to_string())
+                    .tooltip(tl!("Dictate").to_string())
+                    .show(ui);
+                return;
+            }
             let face = Button::new(tl!("Find").to_string()).icon(IconId::new("find")).tooltip(tl!("Find").to_string());
             menu_button(ui, face, tl!("Find").to_string(), Some("edit.find"), |ui, _| {
                 // As in Word: Find searches in the Navigation pane; Advanced Find is the dialog (#712).
@@ -608,27 +625,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .label(tl!("Replace").to_string())
                 .tooltip(tl!("Replace").to_string())
                 .show(ui);
-            let face = Button::new(tl!("Select").to_string()).icon(IconId::new("select")).tooltip(tl!("Select").to_string());
-            menu_button(ui, face, tl!("Select").to_string(), Some("select.all"), |ui, _| {
-                for (label, id) in [("Select All", "select.all"), ("Select Paragraph", "select.paragraph"), ("Select Sentence", "select.sentence")] {
-                    MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
-                }
-            });
-        });
-    });
-    row.group(ribbon_group("voice", "Voice", "dictate", None), |ui| {
-        Button::command(CommandRef::new("tools.dictate"))
-            .icon(IconId::new("dictate"))
-            .label(tl!("Dictate").to_string())
-            .arrangement(Arrangement::Stacked)
-            .show(ui);
-    });
-    row.group(ribbon_group("editor", "Editor", "editor", None), |ui| {
-        Button::command(CommandRef::new("review.spelling"))
-            .icon(crate::icons::spec("editor"))
-            .label(tl!("Editor").to_string())
-            .arrangement(Arrangement::Stacked)
-            .show(ui);
+        }));
     });
 }
 
